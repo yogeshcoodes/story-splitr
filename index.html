@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Splitr – split text by character limit</title>
+    <style>
+      :root {
+        --bg: #eceff3;
+        --card: #fff;
+        --ink: #101a24;
+        --mut: #5d6b7a;
+        --acc: #3347d6;
+        --acc2: #fde68a;
+        --line: #d5dbe3;
+        --ok: #0f7b5f;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e141b;
+          --card: #17202a;
+          --ink: #e8eef5;
+          --mut: #92a1b2;
+          --acc: #8b9bff;
+          --acc2: #5b4a0c;
+          --line: #2a3644;
+          --ok: #4fd1a5;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e141b;
+        --card: #17202a;
+        --ink: #e8eef5;
+        --mut: #92a1b2;
+        --acc: #8b9bff;
+        --acc2: #5b4a0c;
+        --line: #2a3644;
+        --ok: #4fd1a5;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          "Noto Sans",
+          "Noto Sans Devanagari",
+          sans-serif;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 42px);
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        margin: 8px 0 6px;
+        font-weight: 800;
+      }
+      .sub {
+        color: var(--mut);
+        margin: 0 0 20px;
+        max-width: 60ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      @media (max-width: 820px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      label,
+      .lbl {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 260px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        line-height: 1.55;
+        margin-top: 6px;
+      }
+      textarea:focus,
+      input:focus,
+      button:focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: 1px;
+      }
+      input[type="number"],
+      input[type="text"] {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font: inherit;
+        width: 120px;
+      }
+      input[type="text"] {
+        width: 100%;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        margin: 12px 0;
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 8px 14px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--acc);
+        color: #fff;
+      }
+      :root[data-theme="dark"] .seg button[aria-pressed="true"] {
+        color: #0e141b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .seg button[aria-pressed="true"] {
+          color: #0e141b;
+        }
+      }
+      .opts {
+        border-top: 1px dashed var(--line);
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+      .opts label {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        font-weight: 400;
+        margin: 8px 0;
+        cursor: pointer;
+      }
+      .opts input[type="checkbox"] {
+        margin-top: 5px;
+        accent-color: var(--acc);
+      }
+      .opts small {
+        color: var(--mut);
+        display: block;
+        font-size: 13px;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 7px 12px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn:hover {
+        border-color: var(--acc);
+      }
+      .btn.pri {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #fff;
+      }
+      :root[data-theme="dark"] .btn.pri {
+        color: #0e141b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .btn.pri {
+          color: #0e141b;
+        }
+      }
+      .stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        color: var(--mut);
+        font-size: 14px;
+        margin: 0 0 12px;
+      }
+      .stats b {
+        color: var(--ink);
+      }
+      .chunk {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+      .ch-h {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        background: var(--bg);
+        font-size: 13px;
+        color: var(--mut);
+      }
+      .bar {
+        height: 3px;
+        background: var(--line);
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--acc);
+      }
+      .ch-t {
+        padding: 10px 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 15px;
+      }
+      .empty {
+        color: var(--mut);
+        padding: 30px 8px;
+        text-align: center;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <div></div>
+        <button class="btn" id="theme" type="button">Theme</button>
+      </div>
+      <h1>Splitr</h1>
+      <p class="sub">
+        Paste a long text or story, set a character limit, and get copy-ready
+        fragments. Normal mode cuts at the exact limit. Smart mode cuts at
+        sentence ends, commas or words so nothing breaks mid-sentence.
+      </p>
+      <div class="grid">
+        <section class="panel">
+          <label for="src">Your text</label>
+          <textarea
+            id="src"
+            placeholder="Paste your story or long text here…"
+          ></textarea>
+          <div class="row">
+            <div>
+              <label for="lim">Character limit</label><br /><input
+                type="number"
+                id="lim"
+                value="280"
+                min="5"
+                step="1"
+              />
+            </div>
+            <div>
+              <span class="lbl">Mode</span><br /><span class="seg"
+                ><button type="button" id="mN" aria-pressed="false">
+                  Normal</button
+                ><button type="button" id="mS" aria-pressed="true">
+                  Smart
+                </button></span
+              >
+            </div>
+            <button class="btn" type="button" id="sample">Load sample</button>
+          </div>
+          <div class="opts" id="smartOpts">
+            <span class="lbl">Where may Smart mode cut? (strongest first)</span>
+            <label
+              ><input type="checkbox" id="oP" checked /><span
+                >Line breaks<small>Paragraph or line ends</small></span
+              ></label
+            >
+            <label
+              ><input type="checkbox" id="oS" checked /><span
+                >Sentence ends<small>. ! ? । ॥ 。 ！ ？ ؟ ۔ …</small></span
+              ></label
+            >
+            <label
+              ><input type="checkbox" id="oC" checked /><span
+                >Commas and clauses<small>, ; : ، 、 ， ；</small></span
+              ></label
+            >
+            <label
+              ><input type="checkbox" id="oW" checked /><span
+                >Between words<small>Last resort before a hard cut</small></span
+              ></label
+            >
+            <label
+              for="cus"
+              style="display: block; font-weight: 400; margin-top: 10px"
+              >Your own cut characters (optional)<input
+                type="text"
+                id="cus"
+                placeholder="e.g. | / ~"
+            /></label>
+            <div class="row" style="margin-bottom: 0">
+              <div>
+                <label for="min"
+                  >Don’t cut before this much of the limit is filled</label
+                ><br /><input
+                  type="number"
+                  id="min"
+                  value="40"
+                  min="0"
+                  max="95"
+                  step="5"
+                />
+                %
+              </div>
+            </div>
+            <label
+              ><input type="checkbox" id="oT" checked /><span
+                >Trim spaces at fragment edges<small
+                  >Removes the space left at the cut. Turn off to keep every
+                  character.</small
+                ></span
+              ></label
+            >
+          </div>
+        </section>
+        <section class="panel">
+          <div class="top">
+            <div class="lbl">Fragments</div>
+            <div>
+              <button class="btn pri" type="button" id="copyAll">
+                Copy all
+              </button>
+            </div>
+          </div>
+          <div class="stats" id="stats" style="margin-top: 8px"></div>
+          <div id="out">
+            <div class="empty">Fragments will appear here.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var $ = function (i) {
+          return document.getElementById(i);
+        };
+        var SENT = new Set(Array.from(".!?।॥。！？؟۔…‼⁇⁈"));
+        var CLAUSE = new Set(Array.from(",;:،、，；؛：﹐"));
+        var CLOSE = new Set(Array.from("\"'’”)]}»›」』）】"));
+        var ws = function (c) {
+          return /\s/.test(c);
+        };
+        var mode = "smart";
+        var SAMPLE =
+          'This is a sports car. It’s amazing, fast, and loud! Ye ek kahani hai, jisme ek ladka apni pehli gaadi kharidta hai. वह बहुत खुश था। उसने सोचा, "अब मैं पूरे शहर में घूमूँगा।" लेकिन रास्ते में बारिश शुरू हो गई, और सड़कें फिसलन भरी हो गईं। 彼は笑った。「これは最高だ！」 Was it worth it? Of course it was.';
+
+        function split(text, limit, opt) {
+          var ch = Array.from(text),
+            n = ch.length,
+            out = [],
+            s = 0,
+            i;
+          if (mode === "normal") {
+            for (i = 0; i < n; i += limit)
+              out.push(ch.slice(i, i + limit).join(""));
+            return out;
+          }
+          var cus = new Set(Array.from(opt.cus));
+          var minFill = Math.max(1, Math.ceil((limit * opt.min) / 100));
+          function endsWith(set, p, st) {
+            var k = p - 1;
+            while (k >= st && CLOSE.has(ch[k])) k--;
+            if (k < st) return false;
+            var c = ch[k];
+            if (!(set.has(c) || cus.has(c))) return false;
+            var nx = ch[p];
+            if (nx === undefined) return true;
+            if (set.has(nx) || cus.has(nx) || CLOSE.has(nx)) return false;
+            if ((c === "." || c === "," || c === ";" || c === ":") && !ws(nx))
+              return false;
+            return true;
+          }
+          var tests = [];
+          if (opt.p)
+            tests.push(function (p) {
+              return ch[p - 1] === "\n";
+            });
+          if (opt.s)
+            tests.push(function (p, st) {
+              return endsWith(SENT, p, st);
+            });
+          if (opt.c)
+            tests.push(function (p, st) {
+              return endsWith(CLAUSE, p, st);
+            });
+          if (opt.w)
+            tests.push(function (p) {
+              return ws(ch[p - 1]) || (ch[p] !== undefined && ws(ch[p]));
+            });
+          while (s < n) {
+            if (opt.t) while (s < n && ws(ch[s])) s++;
+            if (s >= n) break;
+            var e = Math.min(s + limit, n),
+              p = e;
+            if (e < n) {
+              var minP = s + minFill,
+                found = false;
+              for (var t = 0; t < tests.length && !found; t++) {
+                for (var q = e; q >= minP; q--) {
+                  if (tests[t](q, s)) {
+                    p = q;
+                    found = true;
+                    break;
+                  }
+                }
+              }
+            }
+            var piece = ch.slice(s, p).join("");
+            if (opt.t) piece = piece.trim();
+            if (piece) out.push(piece);
+            s = p;
+          }
+          return out;
+        }
+        function copy(txt, btn) {
+          var done = function () {
+            var o = btn.textContent;
+            btn.textContent = "Copied";
+            setTimeout(function () {
+              btn.textContent = o;
+            }, 1200);
+          };
+          function fb() {
+            var a = document.createElement("textarea");
+            a.value = txt;
+            a.style.position = "fixed";
+            a.style.opacity = "0";
+            document.body.appendChild(a);
+            a.select();
+            try {
+              document.execCommand("copy");
+              done();
+            } catch (e) {}
+            document.body.removeChild(a);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(done, fb);
+          } else fb();
+        }
+        var parts = [];
+        function run() {
+          var text = $("src").value,
+            limit = Math.max(5, parseInt($("lim").value, 10) || 280);
+          var opt = {
+            p: $("oP").checked,
+            s: $("oS").checked,
+            c: $("oC").checked,
+            w: $("oW").checked,
+            t: $("oT").checked,
+            cus: $("cus").value,
+            min: Math.min(95, Math.max(0, parseFloat($("min").value) || 0)),
+          };
+          $("smartOpts").style.display = mode === "smart" ? "" : "none";
+          $("mN").setAttribute("aria-pressed", mode === "normal");
+          $("mS").setAttribute("aria-pressed", mode === "smart");
+          var out = $("out");
+          out.textContent = "";
+          parts = text ? split(text, limit, opt) : [];
+          if (!parts.length) {
+            $("stats").textContent = "";
+            var d = document.createElement("div");
+            d.className = "empty";
+            d.textContent = "Fragments will appear here.";
+            out.appendChild(d);
+            return;
+          }
+          var total = Array.from(text).length,
+            lens = parts.map(function (x) {
+              return Array.from(x).length;
+            });
+          var over = lens.filter(function (l) {
+            return l > limit;
+          }).length;
+          var lossless = mode === "normal" && parts.join("") === text;
+          $("stats").innerHTML =
+            "<span><b>" +
+            total +
+            "</b> characters in</span><span><b>" +
+            parts.length +
+            "</b> fragments</span><span>longest <b>" +
+            Math.max.apply(null, lens) +
+            "</b></span>" +
+            (lossless
+              ? '<span class="ok">Lossless: joined fragments equal your text</span>'
+              : "") +
+            (over ? "<span>" + over + " over limit</span>" : "");
+          parts.forEach(function (pt, i) {
+            var c = document.createElement("div");
+            c.className = "chunk";
+            var h = document.createElement("div");
+            h.className = "ch-h";
+            var l = document.createElement("span");
+            l.textContent =
+              "Fragment " + (i + 1) + " · " + lens[i] + " / " + limit;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn";
+            b.textContent = "Copy";
+            b.onclick = function () {
+              copy(pt, b);
+            };
+            h.appendChild(l);
+            h.appendChild(b);
+            var bar = document.createElement("div");
+            bar.className = "bar";
+            var f = document.createElement("i");
+            f.style.width = Math.min(100, (lens[i] / limit) * 100) + "%";
+            bar.appendChild(f);
+            var t = document.createElement("div");
+            t.className = "ch-t";
+            t.textContent = pt;
+            c.appendChild(h);
+            c.appendChild(bar);
+            c.appendChild(t);
+            out.appendChild(c);
+          });
+        }
+        ["src", "lim", "oP", "oS", "oC", "oW", "oT", "cus", "min"].forEach(
+          function (id) {
+            $(id).addEventListener("input", run);
+            $(id).addEventListener("change", run);
+          },
+        );
+        $("mN").onclick = function () {
+          mode = "normal";
+          run();
+        };
+        $("mS").onclick = function () {
+          mode = "smart";
+          run();
+        };
+        $("sample").onclick = function () {
+          $("src").value = SAMPLE;
+          $("lim").value = 90;
+          run();
+        };
+        $("copyAll").onclick = function () {
+          if (parts.length) copy(parts.join("\n\n"), $("copyAll"));
+        };
+        $("theme").onclick = function () {
+          var r = document.documentElement,
+            d = r.getAttribute("data-theme");
+          var cur =
+            d ||
+            (window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          r.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+        };
+        run();
+      })();
+    </script>
+  </body>
+</html>
